@@ -1,0 +1,61 @@
+name: eddAPP
+description: "A new Flutter project."
+
+publish_to: 'none' # Remove this line if you wish to publish to pub.dev
+
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.8.1
+
+
+dependencies:
+  flutter:
+    sdk: flutter
+  intl: ^0.19.0
+
+  cupertino_icons: ^1.0.8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+
+  flutter_lints: ^5.0.0
+
+flutter:
+  assets:
+    - images/edd.png
+    - images/paper.png
+    - images/myf.png
+    - images/Diary.png
+    - images/Games.png
+    - images/Task.png
+    - images/Weather.png
+    - images/white_x.png
+    - images/timed.png
+    - images/sunny.png
+    - images/cloudy.png
+    - images/rain.png
+    - images/gmeHead.png
+    - images/weather_head.png
+    - images/4pics.png
+    - images/rps.png
+    - images/coming_soon.png
+    - images/sudoku.png
+    - images/easy.png
+    - images/medium.png
+    - images/hard.png
+    - images/b2g.png
+    - images/rock.png
+    - images/papers.png
+    - images/scissors .png
+    - images/ring.png
+    - images/cross.png
+    - images/leaderboards.png
+
+
+
+
+
