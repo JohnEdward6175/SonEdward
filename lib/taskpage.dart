@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart'; // For formatting AM/PM
 
 class TaskPage extends StatefulWidget {
   static const String id = 'task_page';
@@ -10,16 +12,36 @@ class TaskPage extends StatefulWidget {
 }
 
 class _TaskPageState extends State<TaskPage> {
-  List<String> todoTasks = ['Add to list', 'Add to list', 'Add to list'];
-  List<String> reminders = ['7:00 AM', 'TODAY! 12NN', 'MON 3:00 AM'];
+  // ✅ static lists survive screen switching
+  static final List<String> todoTasks = ['Add to list', 'Add to list', 'Add to list'];
+  static final List<String> reminders = ['7:00 AM', 'TODAY! 12NN', 'MON 3:00 AM'];
 
   final TextEditingController todoController = TextEditingController();
   final TextEditingController reminderController = TextEditingController();
+
+  // Real-time clock
+  late Timer _clockTimer;
+  String currentTime = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _updateTime(); // initialize
+    _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) => _updateTime());
+  }
+
+  void _updateTime() {
+    final now = DateTime.now();
+    setState(() {
+      currentTime = DateFormat('hh:mm a').format(now); // oras, alang seconds, AM/PM
+    });
+  }
 
   @override
   void dispose() {
     todoController.dispose();
     reminderController.dispose();
+    _clockTimer.cancel();
     super.dispose();
   }
 
@@ -49,7 +71,7 @@ class _TaskPageState extends State<TaskPage> {
       backgroundColor: Colors.transparent,
       body: Stack(
         children: [
-          // --- Fixed background ---
+          // papel na bg--- Fixed background ---
           Positioned.fill(
             child: Image.asset(
               'images/paper.png',
@@ -59,7 +81,7 @@ class _TaskPageState extends State<TaskPage> {
             ),
           ),
 
-          // --- Foreground content ---
+          // TIMED TASK ata?
           SingleChildScrollView(
             padding: const EdgeInsets.all(24.0),
             child: Column(
@@ -69,12 +91,32 @@ class _TaskPageState extends State<TaskPage> {
                 Center(
                   child: Image.asset(
                     'images/timed.png',
-                    height: 130,
+                    height: 170,
                     errorBuilder: (context, error, stackTrace) =>
                     const Text('timed.png not found'),
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 0),
+
+                // Real-time Clock
+                Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(0), // subtle background
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      currentTime, // Will show HH:MM AM/PM
+                      style: const TextStyle(
+                        fontSize: 30,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 0),
 
                 // TO DO Section
                 Container(
@@ -91,7 +133,7 @@ class _TaskPageState extends State<TaskPage> {
                         style: TextStyle(
                           fontSize: 26,
                           fontWeight: FontWeight.bold,
-                          color: Colors.white, // White text
+                          color: Colors.white,
                         ),
                       ),
                       const SizedBox(height: 10),
@@ -101,7 +143,7 @@ class _TaskPageState extends State<TaskPage> {
                             todoTasks[i],
                             style: const TextStyle(
                               fontSize: 16,
-                              color: Colors.white, // White text
+                              color: Colors.white,
                             ),
                           ),
                           checkColor: Colors.black,
@@ -119,7 +161,7 @@ class _TaskPageState extends State<TaskPage> {
                           Expanded(
                             child: TextField(
                               controller: todoController,
-                              style: const TextStyle(color: Colors.white), // White text
+                              style: const TextStyle(color: Colors.white),
                               decoration: InputDecoration(
                                 hintText: 'Add new to-do',
                                 hintStyle: const TextStyle(color: Colors.white70),
@@ -146,13 +188,13 @@ class _TaskPageState extends State<TaskPage> {
                   ),
                 ),
 
-                const SizedBox(height: 30),
+                const SizedBox(height: 10),
 
                 // REMINDERS Section
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.5), // Changed to 0.5
+                    color: Colors.black.withOpacity(0.5),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Column(
@@ -163,7 +205,7 @@ class _TaskPageState extends State<TaskPage> {
                         style: TextStyle(
                           fontSize: 26,
                           fontWeight: FontWeight.bold,
-                          color: Colors.white, // White text
+                          color: Colors.white,
                         ),
                       ),
                       const SizedBox(height: 10),
@@ -173,7 +215,7 @@ class _TaskPageState extends State<TaskPage> {
                             reminders[i],
                             style: const TextStyle(
                               fontSize: 16,
-                              color: Colors.white, // White text
+                              color: Colors.white,
                             ),
                           ),
                           checkColor: Colors.black,
@@ -191,7 +233,7 @@ class _TaskPageState extends State<TaskPage> {
                           Expanded(
                             child: TextField(
                               controller: reminderController,
-                              style: const TextStyle(color: Colors.white), // White text
+                              style: const TextStyle(color: Colors.white),
                               decoration: InputDecoration(
                                 hintText: 'Add new reminder',
                                 hintStyle: const TextStyle(color: Colors.white70),

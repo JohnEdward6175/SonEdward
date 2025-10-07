@@ -1,8 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 
-/// SudokuScreen
-/// Randomized Sudoku generator + puzzle player
 class SudokuScreen extends StatefulWidget {
   static const String id = 'sudoku_screen';
 
@@ -22,11 +20,32 @@ class _SudokuScreenState extends State<SudokuScreen> {
   Difficulty difficulty = Difficulty.medium;
   int? selectedRow;
   int? selectedCol;
+  int hp = 3; // Health points
 
   @override
   void initState() {
     super.initState();
     _newPuzzle();
+
+    // Show image popup when the game opens
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      showDialog(
+        context: context,
+        barrierDismissible: true, // Tap anywhere to close
+        barrierColor: Colors.white, // Solid white background
+        builder: (context) => Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.all(80), // Reduce image size
+          child: GestureDetector(
+            onTap: () => Navigator.of(context).pop(), // Close on tap
+            child: Image.asset(
+              'images/dialog_sudoku.png', // ✅ changed from paper.png
+              fit: BoxFit.contain,
+            ),
+          ),
+        ),
+      );
+    });
   }
 
   void _newPuzzle() {
@@ -50,6 +69,7 @@ class _SudokuScreenState extends State<SudokuScreen> {
         size, (r) => List.generate(size, (c) => puzzle[r][c] != null));
     selectedRow = null;
     selectedCol = null;
+    hp = 3;
     setState(() {});
   }
 
@@ -105,8 +125,38 @@ class _SudokuScreenState extends State<SudokuScreen> {
   void _enterNumber(int n) {
     if (selectedRow == null || selectedCol == null) return;
     if (given[selectedRow!][selectedCol!]) return;
+
     setState(() {
       puzzle[selectedRow!][selectedCol!] = n;
+
+      if (solution[selectedRow!][selectedCol!] != n) {
+        hp--;
+        if (hp <= 0) {
+          Future.delayed(const Duration(milliseconds: 300), () {
+            showDialog(
+              context: context,
+              barrierColor: Colors.black54,
+              builder: (_) => Dialog(
+                backgroundColor: Colors.transparent,
+                insetPadding: const EdgeInsets.all(20),
+                child: Image.asset(
+                  'images/failed.png',
+                  fit: BoxFit.contain,
+                ),
+              ),
+            );
+
+            Future.delayed(const Duration(seconds: 2), () {
+              Navigator.of(context).pop();
+              setState(() {
+                _newPuzzle();
+              });
+            });
+          });
+        }
+      } else if (_isSolved()) {
+        _showCongratsDialog();
+      }
     });
   }
 
@@ -130,35 +180,62 @@ class _SudokuScreenState extends State<SudokuScreen> {
   bool _isCellValid(int r, int c) {
     int? val = puzzle[r][c];
     if (val == null) return true;
-    for (int i = 0; i < size; i++) {
-      if (i != c && puzzle[r][i] == val) return false;
-    }
-    for (int i = 0; i < size; i++) {
-      if (i != r && puzzle[i][c] == val) return false;
-    }
-    int boxRow = (r ~/ 3) * 3;
-    int boxCol = (c ~/ 3) * 3;
-    for (int rr = boxRow; rr < boxRow + 3; rr++) {
-      for (int cc = boxCol; cc < boxCol + 3; cc++) {
-        if ((rr != r || cc != c) && puzzle[rr][cc] == val) return false;
-      }
-    }
-    return true;
+    return val == solution[r][c];
   }
 
-  Widget _buildCell(int r, int c) {
+  int _countOccurrences(int n) {
+    int count = 0;
+    for (var row in puzzle) {
+      for (var val in row) {
+        if (val == n) count++;
+      }
+    }
+    return count;
+  }
+
+  String _getHpImage() {
+    switch (hp) {
+      case 3:
+        return 'images/3hp.png';
+      case 2:
+        return 'images/2hp.png';
+      case 1:
+        return 'images/1hp.png';
+      default:
+        return 'images/1hp.png';
+    }
+  }
+
+  String _getBackgroundImage() {
+    switch (difficulty) {
+      case Difficulty.easy:
+        return 'images/basic.jpg';
+      case Difficulty.medium:
+        return 'images/average .jpeg';
+      case Difficulty.hard:
+        return 'images/expert.jpg';
+    }
+  }
+
+  Widget _buildCell(int r, int c, double cellSize, double fontSize) {
     final bool isGiven = given[r][c];
     final int? val = puzzle[r][c];
     final bool selected = (selectedRow == r && selectedCol == c);
     final bool valid = _isCellValid(r, c);
 
-    Color bg;
+    bool highlightRow = selectedRow == r;
+    bool highlightCol = selectedCol == c;
+
+    Color bg = Colors.transparent;
+
+    if (highlightRow || highlightCol) {
+      bg = Colors.yellow.withOpacity(0.15);
+    }
     if (selected) {
       bg = Colors.yellow.withOpacity(0.35);
-    } else if (!valid) {
+    }
+    if (!valid) {
       bg = Colors.red.withOpacity(0.35);
-    } else {
-      bg = Colors.transparent;
     }
 
     return GestureDetector(
@@ -169,20 +246,24 @@ class _SudokuScreenState extends State<SudokuScreen> {
         });
       },
       child: Container(
+        width: cellSize,
+        height: cellSize,
         decoration: BoxDecoration(
           color: bg,
           border: Border(
             top: BorderSide(width: r % 3 == 0 ? 2 : 0.5, color: Colors.black54),
             left: BorderSide(width: c % 3 == 0 ? 2 : 0.5, color: Colors.black54),
-            right: BorderSide(width: (c + 1) % 3 == 0 ? 2 : 0.5, color: Colors.black54),
-            bottom: BorderSide(width: (r + 1) % 3 == 0 ? 2 : 0.5, color: Colors.black54),
+            right:
+            BorderSide(width: (c + 1) % 3 == 0 ? 2 : 0.5, color: Colors.black54),
+            bottom:
+            BorderSide(width: (r + 1) % 3 == 0 ? 2 : 0.5, color: Colors.black54),
           ),
         ),
         alignment: Alignment.center,
         child: Text(
           val == null ? '' : val.toString(),
           style: TextStyle(
-            fontSize: 20,
+            fontSize: fontSize,
             fontWeight: isGiven ? FontWeight.bold : FontWeight.normal,
             color: isGiven ? Colors.black : Colors.blue.shade900,
           ),
@@ -191,101 +272,65 @@ class _SudokuScreenState extends State<SudokuScreen> {
     );
   }
 
-  Widget _buildGrid() {
-    return AspectRatio(
-      aspectRatio: 1,
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 8),
-        padding: const EdgeInsets.all(2),
-        child: GridView.builder(
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: size,
-          ),
-          itemCount: size * size,
-          itemBuilder: (context, index) {
-            final int r = index ~/ size;
-            final int c = index % size;
-            return _buildCell(r, c);
-          },
-        ),
+  Widget _buildGrid(double gridSize) {
+    final cellSize = gridSize / size;
+    final fontSize = cellSize * 0.6;
+
+    return Container(
+      width: gridSize,
+      height: gridSize,
+      padding: const EdgeInsets.all(2),
+      child: GridView.builder(
+        physics: const NeverScrollableScrollPhysics(),
+        gridDelegate:
+        const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: size),
+        itemCount: size * size,
+        itemBuilder: (context, index) {
+          final int r = index ~/ size;
+          final int c = index % size;
+          return _buildCell(r, c, cellSize, fontSize);
+        },
       ),
     );
   }
 
-  Widget _numberPad() {
+  Widget _numberPad(double buttonSize, double fontSize) {
     return Column(
       children: [
         const SizedBox(height: 8),
         Wrap(
           alignment: WrapAlignment.center,
-          spacing: 8,
-          runSpacing: 8,
+          spacing: 6,
+          runSpacing: 6,
           children: [
             for (int i = 1; i <= 9; i++)
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.grey.shade300,
+                  backgroundColor:
+                  _countOccurrences(i) >= 9 ? Colors.grey.shade400 : Colors.grey.shade300,
                   foregroundColor: Colors.black,
-                  minimumSize: const Size(46, 46),
+                  minimumSize: Size(buttonSize, buttonSize),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
-                onPressed: () => _enterNumber(i),
-                child: Text(i.toString(), style: const TextStyle(fontSize: 18)),
+                onPressed:
+                _countOccurrences(i) >= 9 ? null : () => _enterNumber(i),
+                child: Text(i.toString(), style: TextStyle(fontSize: fontSize)),
               ),
             ElevatedButton(
               onPressed: _eraseNumber,
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red.shade300,
+                backgroundColor: Colors.red,
                 foregroundColor: Colors.white,
-                minimumSize: const Size(46, 46),
+                minimumSize: Size(buttonSize, buttonSize),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
-              child: const Icon(Icons.backspace),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            DropdownButton<Difficulty>(
-              value: difficulty,
-              items: const [
-                DropdownMenuItem(value: Difficulty.easy, child: Text('Easy')),
-                DropdownMenuItem(value: Difficulty.medium, child: Text('Medium')),
-                DropdownMenuItem(value: Difficulty.hard, child: Text('Hard')),
-              ],
-              onChanged: (d) {
-                if (d == null) return;
-                setState(() {
-                  difficulty = d;
-                });
-              },
-            ),
-            ElevatedButton(
-              onPressed: _newPuzzle,
-              child: const Text('New Puzzle'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                if (_isSolved()) {
-                  showDialog(
-                    context: context,
-                    builder: (_) => const AlertDialog(
-                      title: Text('Solved!'),
-                      content: Text('Congratulations, the puzzle is correct.'),
-                    ),
-                  );
-                } else {
-                  showDialog(
-                    context: context,
-                    builder: (_) => const AlertDialog(
-                      title: Text('Not solved'),
-                      content: Text('The puzzle is not solved or contains errors.'),
-                    ),
-                  );
-                }
-              },
-              child: const Text('Check'),
+              child: Text('DEL',
+                  style:
+                  TextStyle(fontSize: fontSize, fontWeight: FontWeight.bold)),
             ),
           ],
         ),
@@ -293,7 +338,53 @@ class _SudokuScreenState extends State<SudokuScreen> {
     );
   }
 
-  /// Picks the right image for the selected difficulty
+  Widget _actionButtons(double fontSize) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        ElevatedButton(
+          onPressed: () async {
+            final selected = await showDialog<Difficulty>(
+              context: context,
+              builder: (context) => SimpleDialog(
+                title: const Text('Select Difficulty'),
+                children: [
+                  SimpleDialogOption(
+                    child: const Text('Easy'),
+                    onPressed: () => Navigator.pop(context, Difficulty.easy),
+                  ),
+                  SimpleDialogOption(
+                    child: const Text('Medium'),
+                    onPressed: () => Navigator.pop(context, Difficulty.medium),
+                  ),
+                  SimpleDialogOption(
+                    child: const Text('Hard'),
+                    onPressed: () => Navigator.pop(context, Difficulty.hard),
+                  ),
+                ],
+              ),
+            );
+            if (selected != null) {
+              setState(() {
+                difficulty = selected;
+                _newPuzzle();
+              });
+            }
+          },
+          child: Text(
+            difficulty.name[0].toUpperCase() + difficulty.name.substring(1),
+            style: TextStyle(fontSize: fontSize),
+          ),
+        ),
+        const SizedBox(width: 6),
+        ElevatedButton(
+          onPressed: _newPuzzle,
+          child: Text('New Puzzle', style: TextStyle(fontSize: fontSize)),
+        ),
+      ],
+    );
+  }
+
   String _getDifficultyImage() {
     switch (difficulty) {
       case Difficulty.easy:
@@ -305,53 +396,93 @@ class _SudokuScreenState extends State<SudokuScreen> {
     }
   }
 
+  void _showCongratsDialog() {
+    showDialog(
+      context: context,
+      barrierColor: Colors.transparent,
+      builder: (_) => Dialog(
+        backgroundColor: Colors.transparent,
+        child: Image.asset(
+          'images/congrats.png',
+          fit: BoxFit.contain,
+        ),
+      ),
+    );
+
+    Future.delayed(const Duration(seconds: 2), () {
+      Navigator.of(context).pop();
+      _newPuzzle();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final screenHeight = MediaQuery.of(context).size.height;
+
+    double gridSize = min(screenWidth * 1.2, screenHeight * 0.38);
+    double buttonSize = gridSize / 8;
+    double fontSize = buttonSize * 0.4;
+    double difficultyImageHeight = gridSize * 0.4;
+
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(
-        title: const Text('Sudoku'),
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black,
-      ),
       body: Stack(
         children: [
-          // Background
           Positioned.fill(
             child: Image.asset(
-              'images/paper.png',
+              _getBackgroundImage(),
               fit: BoxFit.cover,
             ),
           ),
           SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // --- Top Title Image (instead of "SUDOKU" text) ---
-                    Image.asset(
-                      _getDifficultyImage(),
-                      height: 200,
-                      width: 300,
-                      fit: BoxFit.contain,
+            child: Stack(
+              children: [
+                Positioned(
+                  top: 8,
+                  left: 8,
+                  child: SizedBox(
+                    width: 70,
+                    height: 70,
+                    child: Material(
+                      color: Colors.white,
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(35),
+                        onTap: () => Navigator.of(context).pop(),
+                        child: Padding(
+                          padding: const EdgeInsets.all(16.0),
+                          child: Image.asset('images/b2g.png', fit: BoxFit.contain),
+                        ),
+                      ),
                     ),
-                    const SizedBox(height: 10),
-
-                    // --- Sudoku Grid ---
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12.0),
-                      child: _buildGrid(),
-                    ),
-
-                    // --- Number Pad ---
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                      child: _numberPad(),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
+                Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Image.asset(
+                        _getDifficultyImage(),
+                        height: difficultyImageHeight,
+                        fit: BoxFit.contain,
+                      ),
+                      const SizedBox(height: 6),
+                      Image.asset(
+                        _getHpImage(),
+                        height: 50,
+                        fit: BoxFit.contain,
+                      ),
+                      const SizedBox(height: 6),
+                      _buildGrid(gridSize),
+                      const SizedBox(height: 6),
+                      _numberPad(buttonSize, fontSize),
+                      const SizedBox(height: 6),
+                      _actionButtons(fontSize),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ],

@@ -1,7 +1,8 @@
-name: eddAPP
+name: eddapp
+
 description: "A new Flutter project."
 
-publish_to: 'none' # Remove this line if you wish to publish to pub.dev
+publish_to: 'none'
 
 
 version: 1.0.0+1
@@ -14,8 +15,12 @@ dependencies:
   flutter:
     sdk: flutter
   intl: ^0.19.0
+  http: ^1.2.2
+  geolocator: ^10.1.0
+  audioplayers: ^6.5.1
 
   cupertino_icons: ^1.0.8
+  shared_preferences: ^2.2.2
 
 dev_dependencies:
   flutter_test:
@@ -54,6 +59,53 @@ flutter:
     - images/ring.png
     - images/cross.png
     - images/leaderboards.png
+    - images/word_s.png
+    - images/out.png
+    - images/no-service.png
+    - images/win.png
+    - images/draw.png
+    - images/lose.png
+    - images/eda.png
+    - images/sign_in.png
+    - images/do_out.png
+    - images/no_account.png
+    - audio/elevator.mp3
+    - images/not_solved.png
+    - images/not_solve.png
+    - images/congrats.png
+    - images/1hp.png
+    - images/2hp.png
+    - images/3hp.png
+    - images/failed.png
+    - images/level1.png
+    - images/level2.png
+    - images/level3.png
+    - images/lose1.png
+    - images/lose2.png
+    - images/lose2_1.png
+    - images/lose3.png
+    - images/location.png
+    - images/perm.png
+    - images/wordsearch.png
+    - images/level_easy.png
+    - images/lose_easy.png
+    - images/level_medium.png
+    - images/lose_medium.png
+    - images/level_hard.png
+    - images/lose_hard.png
+    - images/basic.jpg
+    - images/average .jpeg
+    - images/expert.jpg
+    - images/cons.png
+    - images/dialog_sudoku.png
+    - images/dialog_rps.png
+    - images/dialog_sudoku_.png
+    - images/computer.png
+    - images/computer_easy.png
+    - images/computer_hard.png
+    - images/user.png
+    - images/user_medium.png
+    - images/user_hard.png
 
 
 

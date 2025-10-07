@@ -14,7 +14,7 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
   final List<String> wordPool = [
     'FLUTTER', 'DART', 'WIDGET', 'STATE', 'GRID', 'BUTTON', 'STACK',
     'COLUMN', 'ROW', 'TEXT', 'IMAGE', 'CONTAINER', 'SCAFFOLD', 'LIST',
-    'INPUT', 'NAVIGATION'
+    'INPUT', 'NAVIGATION', 'WEATHER', 'LIST', 'MENU', 'USERS', 'GUEST', 'DIALOG',
   ];
 
   late List<String> words;
@@ -24,12 +24,32 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
   Set<String> foundWords = {};
   Offset? startCell;
 
-  int winStreak = 0; // win streak counter
+  int wordCount = 5; // default number of words
 
   @override
   void initState() {
     super.initState();
     _generateGridAsync();
+
+    // ✅ Show wordsearch image popup when the game opens
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      showDialog(
+        context: context,
+        barrierDismissible: true, // Tap anywhere to close
+        barrierColor: Colors.white, // Solid white background
+        builder: (context) => Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.all(80), // Reduce image size
+          child: GestureDetector(
+            onTap: () => Navigator.of(context).pop(), // Close on tap
+            child: Image.asset(
+              'images/wordsearch.png', // ✅ Intro image
+              fit: BoxFit.contain,
+            ),
+          ),
+        ),
+      );
+    });
   }
 
   void _generateRandomWordList(int count) {
@@ -39,7 +59,7 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
   }
 
   Future<void> _generateGridAsync() async {
-    _generateRandomWordList(5);
+    _generateRandomWordList(wordCount);
 
     grid = List.generate(gridSize, (_) => List.generate(gridSize, (_) => ''));
     found = List.generate(gridSize, (_) => List.generate(gridSize, (_) => false));
@@ -112,15 +132,50 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
         }
         foundWords.add(words.contains(selectedWord) ? selectedWord : reversedWord);
 
-        // ✅ check if all words found = increase win streak
+        // ✅ Check if all words are found
         if (foundWords.length == words.length) {
-          winStreak++;
+          Future.delayed(const Duration(milliseconds: 300), () {
+            _showCongratsDialog();
+          });
         }
       });
     }
 
     selectedCells.clear();
     startCell = null;
+  }
+
+  void _showCongratsDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      barrierColor: Colors.black.withOpacity(0.5),
+      builder: (context) {
+        return Center(
+          child: GestureDetector(
+            onTap: () {
+              Navigator.pop(context);
+              Future.delayed(const Duration(milliseconds: 300), () {
+                _generateGridAsync();
+              });
+            },
+            child: Image.asset(
+              'images/cons.png',
+              width: 250,
+              height: 250,
+              fit: BoxFit.contain,
+            ),
+          ),
+        );
+      },
+    );
+
+    Future.delayed(const Duration(seconds: 3), () {
+      if (Navigator.canPop(context)) {
+        Navigator.pop(context);
+        _generateGridAsync();
+      }
+    });
   }
 
   void _updateSelectedCells(Offset currentCell) {
@@ -255,19 +310,41 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
     );
   }
 
+  Widget _buildWordCountButtons() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [5, 7, 9].map((count) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.grey.shade200,
+              foregroundColor: Colors.black,
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            onPressed: () {
+              setState(() {
+                wordCount = count;
+              });
+              _generateGridAsync();
+            },
+            child: Text(
+              "$count Words",
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        automaticallyImplyLeading: true, // ✅ adds back button style (upper left)
-        iconTheme: const IconThemeData(color: Colors.black),
-        leading: IconButton(
-          icon: const Icon(Icons.close, color: Colors.black),
-          onPressed: () => Navigator.pop(context),
-        ),
-      ),
+      backgroundColor: Colors.transparent,
       body: Stack(
         children: [
           Positioned.fill(
@@ -277,45 +354,61 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
             ),
           ),
           SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
+            child: Column(
+              children: [
+                Row(
                   children: [
-                    const SizedBox(height: 8),
-                    const Text(
-                      'WORDSEARCH',
-                      style: TextStyle(
-                        fontSize: 50,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black,
+                    Padding(
+                      padding: const EdgeInsets.all(8.0),
+                      child: GestureDetector(
+                        onTap: () {
+                          Navigator.of(context).pop();
+                        },
+                        child: Image.asset(
+                          'images/b2g.png',
+                          width: 50,
+                          height: 50,
+                          fit: BoxFit.contain,
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    _buildGrid(),
-                    const SizedBox(height: 8),
-                    _buildWordList(),
-                    const SizedBox(height: 8),
-                    ElevatedButton(
-                      onPressed: () async {
-                        await _generateGridAsync();
-                      },
-                      child: const Text('New Puzzle'),
-                    ),
-                    const SizedBox(height: 8),
-                    // ✅ Win streak counter
-                    Text(
-                      'Win Streak: $winStreak',
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.deepOrange,
+                    Expanded(
+                      child: Image.asset(
+                        'images/wordsearch.png',
+                        height: 80,
+                        fit: BoxFit.contain,
+                        alignment: Alignment.centerLeft,
                       ),
                     ),
                   ],
                 ),
-              ),
+                Expanded(
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const SizedBox(height: 8),
+                        _buildGrid(),
+                        const SizedBox(height: 8),
+                        _buildWordList(),
+                        const SizedBox(height: 8),
+                        _buildWordCountButtons(),
+                        const SizedBox(height: 8),
+                        ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.grey.shade200,
+                            foregroundColor: Colors.black,
+                          ),
+                          onPressed: () async {
+                            await _generateGridAsync();
+                          },
+                          child: const Text('New Puzzle'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],

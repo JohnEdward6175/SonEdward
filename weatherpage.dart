@@ -1,22 +1,186 @@
+import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
+import 'package:geolocator/geolocator.dart';
 
-class WeatherPage extends StatelessWidget {
+class WeatherPage extends StatefulWidget {
   const WeatherPage({super.key});
 
   @override
+  State<WeatherPage> createState() => _WeatherPageState();
+}
+
+class _WeatherPageState extends State<WeatherPage> {
+  String weatherCondition = "";
+  int temperature = 0;
+  bool isLoading = true;
+  Timer? _timer;
+  bool hasError = false;
+
+  @override
+  void initState() {
+    super.initState();
+    fetchWeatherByLocation();
+
+    _timer = Timer.periodic(const Duration(minutes: 5), (_) {
+      fetchWeatherByLocation();
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> fetchWeatherByLocation() async {
+    const apiKey = "YOUR_API_KEY"; // Replace with your OpenWeatherMap key
+
+    try {
+      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        _showDialogWithImage("location.png");
+        return;
+      }
+
+      LocationPermission permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+        if (permission == LocationPermission.denied) {
+          _showDialogWithImage("perm.png");
+          return;
+        }
+      }
+
+      if (permission == LocationPermission.deniedForever) {
+        _showDialogWithImage("perm.png");
+        return;
+      }
+
+      Position position = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.high,
+      );
+
+      final url = Uri.parse(
+        "https://api.openweathermap.org/data/2.5/weather?"
+            "lat=${position.latitude}&lon=${position.longitude}&appid=$apiKey&units=metric",
+      );
+
+      final response = await http.get(url);
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (!mounted) return;
+        setState(() {
+          temperature = data["main"]["temp"].round();
+          weatherCondition = data["weather"][0]["main"];
+          isLoading = false;
+          hasError = false;
+        });
+      } else {
+        _showDialogWithImage("location.png");
+      }
+    } catch (e) {
+      _showDialogWithImage("location.png");
+    }
+  }
+
+  void _showDialogWithImage(String imageName) {
+    if (!mounted) return;
+
+    bool dialogOpen = true;
+
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (context) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: EdgeInsets.zero,
+        child: SizedBox.expand(
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: Image.asset(
+                  "assets/images/$imageName",
+                  fit: BoxFit.cover,
+                ),
+              ),
+              Positioned(
+                top: kToolbarHeight + 20,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: TextButton(
+                    onPressed: () {
+                      if (dialogOpen) {
+                        dialogOpen = false;
+                        Navigator.of(context).pop();
+                        setState(() {
+                          hasError = true;
+                          isLoading = false;
+                        });
+                      }
+                    },
+                    child: const Text(
+                      "OK",
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.red,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    Future.delayed(const Duration(seconds: 3), () {
+      if (dialogOpen && mounted) {
+        dialogOpen = false;
+        Navigator.of(context).pop();
+        setState(() {
+          hasError = true;
+          isLoading = false;
+        });
+      }
+    });
+  }
+
+  String getWeatherImage() {
+    if (hasError) return "assets/images/no-service.png";
+    final condition = weatherCondition.toLowerCase();
+    if (condition.contains("cloud")) return "assets/images/cloudy.png";
+    if (condition.contains("rain")) return "assets/images/rain.png";
+    return "assets/images/sunny.png";
+  }
+
+  @override
   Widget build(BuildContext context) {
-    // Example values, you can replace with real weather API data
-    String weatherCondition = "MILD RAIN";
-    int temperature = 28;
-    DateTime now = DateTime(2025, 7, 7); // example fixed date
-    String dayName = DateFormat('EEEE').format(now); // e.g. "Monday"
-    String formattedDate = DateFormat('MMMM d, y').format(now); // July 7, 2025
+    final screenWidth = MediaQuery.of(context).size.width;
+    final screenHeight = MediaQuery.of(context).size.height;
+
+    double widthScale(double value) => value * screenWidth / 500;
+    double heightScale(double value) => value * screenHeight / 900;
+    double fontScale(double value) =>
+        value * ((screenWidth + screenHeight) / 2) / 700;
+
+    DateTime now = DateTime.now();
+    String dayName = DateFormat('EEEE').format(now);
+    String formattedDate = DateFormat('MMMM d, y').format(now);
 
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
-        title: const Text("Weather"),
+        title: Text(
+          "Weather",
+          style: TextStyle(fontSize: fontScale(22)),
+        ),
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
@@ -24,66 +188,60 @@ class WeatherPage extends StatelessWidget {
       body: Container(
         decoration: const BoxDecoration(
           image: DecorationImage(
-            image: AssetImage("assets/images/paper.png"), // notebook background
+            image: AssetImage("assets/images/paper.png"),
             fit: BoxFit.cover,
           ),
         ),
         child: Padding(
-          padding: const EdgeInsets.all(20.0),
-          child: Column(
+          padding: EdgeInsets.all(widthScale(20)),
+          child: isLoading
+              ? Center(child: CircularProgressIndicator(strokeWidth: widthScale(4)))
+              : Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              const SizedBox(height: 20),
-
-              // Title
-              const Text(
+              SizedBox(height: heightScale(20)),
+              Text(
                 "WEATHER",
                 style: TextStyle(
-                  fontSize: 32,
+                  fontSize: fontScale(32),
                   fontWeight: FontWeight.bold,
-                  fontFamily: "Handwritten", // optional custom font
+                  fontFamily: "Handwritten",
                 ),
               ),
-              const SizedBox(height: 10),
-
-              // Main weather icon
+              SizedBox(height: heightScale(10)),
               Image.asset(
-                "assets/images/rainy.png", // replace with sunny/cloudy etc
-                height: 120,
+                getWeatherImage(),
+                height: heightScale(120),
               ),
-              const SizedBox(height: 20),
-
-              // Day + Date
+              SizedBox(height: heightScale(20)),
               Text(
                 dayName.toUpperCase(),
-                style: const TextStyle(
-                  fontSize: 26,
+                style: TextStyle(
+                  fontSize: fontScale(26),
                   fontWeight: FontWeight.bold,
                 ),
               ),
               Text(
                 formattedDate,
-                style: const TextStyle(fontSize: 18),
+                style: TextStyle(fontSize: fontScale(18)),
               ),
-              const SizedBox(height: 30),
-
-              // Temperature + Condition
+              SizedBox(height: heightScale(30)),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
                   Column(
                     children: [
-                      const Text(
+                      Text(
                         "TEMPERATURE",
                         style: TextStyle(
-                          fontSize: 16,
+                          fontSize: fontScale(16),
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       Text(
-                        "$temperature°",
-                        style: const TextStyle(
-                          fontSize: 28,
+                        hasError ? "--" : "$temperature°",
+                        style: TextStyle(
+                          fontSize: fontScale(28),
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -91,17 +249,17 @@ class WeatherPage extends StatelessWidget {
                   ),
                   Column(
                     children: [
-                      const Text(
+                      Text(
                         "WEATHER",
                         style: TextStyle(
-                          fontSize: 16,
+                          fontSize: fontScale(16),
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       Text(
-                        weatherCondition,
-                        style: const TextStyle(
-                          fontSize: 22,
+                        hasError ? "No Service" : weatherCondition,
+                        style: TextStyle(
+                          fontSize: fontScale(22),
                           fontWeight: FontWeight.bold,
                         ),
                       ),

@@ -18,7 +18,8 @@ class _DiaryScreenState extends State<DiaryScreen> {
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _contentController = TextEditingController();
 
-  final List<DiaryEntry> _entries = [];
+  // ✅ static list, survives screen switching
+  static final List<DiaryEntry> _entries = [];
 
   void _addEntry() {
     final title = _titleController.text.trim();
@@ -37,17 +38,6 @@ class _DiaryScreenState extends State<DiaryScreen> {
     setState(() {
       _entries.removeAt(index);
     });
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _entries.add(
-      DiaryEntry(
-        title: 'Sample Entry',
-        content: 'This is a sample diary entry.',
-      ),
-    );
   }
 
   @override
@@ -85,10 +75,10 @@ class _DiaryScreenState extends State<DiaryScreen> {
 
               const SizedBox(height: 10),
 
-              // Content input
+              // Content input (shorter)
               TextField(
                 controller: _contentController,
-                maxLines: 4,
+                maxLines: 2, // reduced from 4 → 2
                 style: const TextStyle(color: Colors.white),
                 decoration: InputDecoration(
                   hintText: 'Write your diary...',
@@ -131,20 +121,24 @@ class _DiaryScreenState extends State<DiaryScreen> {
                     ? const Center(
                   child: Text(
                     'No diary entries yet.',
-                    style: TextStyle(color: Colors.white70, fontSize: 18),
+                    style:
+                    TextStyle(color: Colors.white70, fontSize: 18),
                   ),
                 )
                     : ListView.builder(
                   itemCount: _entries.length,
                   itemBuilder: (context, index) {
                     final entry = _entries[index];
-                    final dayNumber = index + 1;
+                    final now = DateTime.now();
+                    final formattedDate =
+                        "${now.month}/${now.day}/${now.year}"; // ✅ Accurate date (m/d/y)
 
                     return Stack(
                       children: [
                         Container(
                           width: double.infinity,
-                          margin: const EdgeInsets.symmetric(vertical: 8),
+                          margin:
+                          const EdgeInsets.symmetric(vertical: 8),
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
                             color: Colors.black,
@@ -154,7 +148,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'DAY $dayNumber',
+                                formattedDate, // ✅ replaced "DAY X"
                                 style: const TextStyle(
                                   color: Colors.white70,
                                   fontSize: 14,
@@ -186,7 +180,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
                           right: 0,
                           child: IconButton(
                             icon: Image.asset(
-                              'images/white_x.png', // ← update if path is different
+                              'images/white_x.png',
                               width: 24,
                               height: 24,
                             ),

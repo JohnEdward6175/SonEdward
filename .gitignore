@@ -1,9 +1,9 @@
+build/ 
+.flutter-plugins 
+.flutter-plugins-dependencies 
+.packages 
+.pub-cache 
+.idea/ 
 *.iml 
-.gradle 
-/local.properties 
-/.idea/caches 
-/.idea/libraries 
-/.idea/modules.xml 
-/.idea/workspace.xml 
-/build 
-/captures 
+*.log 
+*.lock 
